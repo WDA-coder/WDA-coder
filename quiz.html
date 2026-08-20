@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>상식 퀴즈 CBT</title>
+  <style>
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      max-width: 650px;
+      margin: 40px auto;
+      padding: 20px;
+      background-color: #f4f6f9;
+      color: #333;
+    }
+    .card {
+      background: #ffffff;
+      padding: 25px;
+      border-radius: 10px;
+      box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+    }
+    .category-group {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 20px;
+    }
+    .category-btn {
+      flex: 1;
+      padding: 10px;
+      border: 1px solid #007bff;
+      background: white;
+      color: #007bff;
+      border-radius: 5px;
+      cursor: pointer;
+      font-weight: bold;
+    }
+    .category-btn.active {
+      background: #007bff;
+      color: white;
+    }
+    .question-box {
+      margin-bottom: 20px;
+      padding: 15px;
+      background: #f8f9fa;
+      border-radius: 6px;
+      border-left: 4px solid #007bff;
+    }
+    .question-title {
+      font-weight: bold;
+      margin-bottom: 10px;
+    }
+    .option-label {
+      display: block;
+      margin: 6px 0;
+      cursor: pointer;
+    }
+    .submit-btn {
+      width: 100%;
+      padding: 12px;
+      background: #28a745;
+      color: white;
+      border: none;
+      border-radius: 5px;
+      font-size: 16px;
+      font-weight: bold;
+      cursor: pointer;
+      margin-top: 10px;
+    }
+    .submit-btn:hover {
+      background: #218838;
+    }
+    #result-box {
+      margin-top: 20px;
+      padding: 15px;
+      text-align: center;
+      font-size: 18px;
+      font-weight: bold;
+      border-radius: 5px;
+      display: none;
+    }
+  </style>
+</head>
+<body>
+
+<div class="card">
+  <h2>상식 퀴즈 CBT</h2>
+  
+  <!-- 카테고리 선택 버튼 -->
+  <div class="category-group">
+    <button class="category-btn active" onclick="changeCategory('general', this)">일반상식</button>
+    <button class="category-btn" onclick="changeCategory('science', this)">과학</button>
+    <button class="category-btn" onclick="changeCategory('history', this)">역사</button>
+  </div>
+
+  <!-- 퀴즈 출력 영역 -->
+  <form id="quiz-form">
+    <div id="quiz-container"></div>
+    <button type="button" class="submit-btn" onclick="gradeQuiz()">채점하기</button>
+  </form>
+
+  <!-- 결과 출력 영역 -->
+  <div id="result-box"></div>
+</div>
+
+<script>
+  // 분야별 문제 데이터
+  const quizData = {
+    general: [
+      { q: "1. 대한민국에서 가장 넓은 섬은 어디일까요?", options: ["제주도", "거제도", "진도", "강화도"], answer: 0 },
+      { q: "2. 올림픽 오륜기의 5가지 색상 중 포함되지 않는 색은?", options: ["파랑", "노랑", "보라", "빨강"], answer: 2 },
+      { q: "3. 세계에서 가장 긴 강은 어디일까요?", options: ["아마존강", "나일강", "미시시피강", "양쯔강"], answer: 1 }
+    ],
+    science: [
+      { q: "1. 물의 화학식은 무엇일까요?", options: ["CO2", "H2O", "NaCl", "O2"], answer: 1 },
+      { q: "2. 태양계에서 가장 큰 행성은 무엇일까요?", options: ["토성", "목성", "화성", "천왕성"], answer: 1 },
+      { q: "3. 빛의 속도는 1초에 약 몇 km일까요?", options: ["10만km", "30만km", "50만km", "100만km"], answer: 1 }
+    ],
+    history: [
+      { q: "1. 조선을 건국한 인물은 누구일까요?", options: ["이성계", "왕건", "박혁거세", "김수로"], answer: 0 },
+      { q: "2. 한글을 창제한 조선의 왕은 누구일까요?", options: ["태종", "세종대왕", "정조", "영조"], answer: 1 },
+      { q: "3. 훈민정음이 반포된 연도는 언제일까요?", options: ["1392년", "1446년", "1592년", "1910년"], answer: 1 }
+    ]
+  };
+
+  let currentCategory = 'general';
+
+  // 화면에 문제 출력
+  function renderQuiz() {
+    const container = document.getElementById('quiz-container');
+    const resultBox = document.getElementById('result-box');
+    container.innerHTML = '';
+    resultBox.style.display = 'none';
+
+    quizData[currentCategory].forEach((item, qIndex) => {
+      const qDiv = document.createElement('div');
+      qDiv.className = 'question-box';
+      
+      let html = `<div class="question-title">${item.q}</div>`;
+      item.options.forEach((opt, oIndex) => {
+        html += `
+          <label class="option-label">
+            <input type="radio" name="q${qIndex}" value="${oIndex}"> ${opt}
+          </label>`;
+      });
+      qDiv.innerHTML = html;
+      container.appendChild(qDiv);
+    });
+  }
+
+  // 분야 변경
+  function changeCategory(category, btnElement) {
+    currentCategory = category;
+    document.querySelectorAll('.category-btn').forEach(btn => btn.classList.remove('active'));
+    btnElement.classList.add('active');
+    renderQuiz();
+  }
+
+  // 자동 채점 기능
+  function gradeQuiz() {
+    const questions = quizData[currentCategory];
+    let score = 0;
+    let unanswered = false;
+
+    questions.forEach((item, index) => {
+      const selected = document.querySelector(`input[name="q${index}"]:checked`);
+      if (!selected) {
+        unanswered = true;
+      } else if (parseInt(selected.value) === item.answer) {
+        score++;
+      }
+    });
+
+    if (unanswered) {
+      alert("풀지 않은 문제가 있습니다. 모든 문제를 선택해 주세요.");
+      return;
+    }
+
+    const total = questions.length;
+    const finalScore = Math.round((score / total) * 100);
+    const resultBox = document.getElementById('result-box');
+    
+    resultBox.style.display = 'block';
+    resultBox.style.backgroundColor = finalScore >= 60 ? '#d4edda' : '#f8d7da';
+    resultBox.style.color = finalScore >= 60 ? '#155724' : '#721c24';
+    resultBox.innerHTML = `채점 완료: ${total}문제 중 ${score}문제 맞춤 (${finalScore}점)`;
+  }
+
+  // 초기 실행
+  renderQuiz();
+</script>
+
+</body>
+</html>
